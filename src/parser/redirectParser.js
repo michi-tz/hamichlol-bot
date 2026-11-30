@@ -1,6 +1,6 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `npm run sync:parser` to regenerate it; local changes will be overwritten.
-// Generated from https://github.com/EladHeller/wiki-bot@c22bbf1ebbf19aabf30fe110491d926499b8d760
+// Generated from https://github.com/EladHeller/wiki-bot@473103391431628966b6f80c6cc3ead366e68ab3
 // Original path: bot/wiki/redirectParser.ts
 // Source: wiki-bot (github.com/EladHeller), ISC license. See src/parser/CREDITS.md.
 
