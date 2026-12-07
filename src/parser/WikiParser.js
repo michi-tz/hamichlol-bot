@@ -1,6 +1,6 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `npm run sync:parser` to regenerate it; local changes will be overwritten.
-// Generated from https://github.com/EladHeller/wiki-bot@473103391431628966b6f80c6cc3ead366e68ab3
+// Generated from https://github.com/EladHeller/wiki-bot@2e74bc44d151efd03c01e4e342532810069cc2f3
 // Original path: bot/wiki/WikiParser.ts
 // Source: wiki-bot (github.com/EladHeller), ISC license. See src/parser/CREDITS.md.
 
