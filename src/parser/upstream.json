@@ -1,7 +1,7 @@
 {
   "$comment": "Pin and file list for `npm run sync:parser` (scripts/sync-parser.mjs). Files under \"files\" are GENERATED from upstream; files under \"localFiles\" are maintained here. See src/parser/CREDITS.md.",
   "repo": "https://github.com/EladHeller/wiki-bot.git",
-  "commit": "473103391431628966b6f80c6cc3ead366e68ab3",
+  "commit": "c0d874b8253316a7072239024684d00bd910ee15",
   "license": "ISC",
   "files": {
     "bot/wiki/WikiParser.ts": "src/parser/WikiParser.js",
