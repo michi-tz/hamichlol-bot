@@ -1,6 +1,6 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `npm run sync:parser` to regenerate it; local changes will be overwritten.
-// Generated from https://github.com/EladHeller/wiki-bot@473103391431628966b6f80c6cc3ead366e68ab3
+// Generated from https://github.com/EladHeller/wiki-bot@c0d874b8253316a7072239024684d00bd910ee15
 // Original path: bot/wiki/WikiParser.ts
 // Source: wiki-bot (github.com/EladHeller), ISC license. See src/parser/CREDITS.md.
 
@@ -19,7 +19,15 @@ const inertClosingTags = {
   comment: '-->',
 };
 
-export function parseWikiStructures(text, startIndex, title) {
+const NOINCLUDE_OPEN = '<noinclude>';
+const NOINCLUDE_CLOSE = '</noinclude>';
+
+export function parseWikiStructures(
+  text,
+  startIndex,
+  title,
+  transclusion = false,
+) {
   const actualStartIndex = startIndex ?? 0;
   const structures = [];
   const stack = [];
@@ -32,11 +40,13 @@ export function parseWikiStructures(text, startIndex, title) {
     if (currentStructure && inertClosingTag) {
       if (text.substring(i, i + inertClosingTag.length) === inertClosingTag) {
         stack.pop();
-        structures.push({
-          type: currentStructure.type,
-          start: currentStructure.start,
-          end: i + inertClosingTag.length,
-        });
+        if (stack.at(-1)?.type !== 'noinclude') {
+          structures.push({
+            type: currentStructure.type,
+            start: currentStructure.start,
+            end: i + inertClosingTag.length,
+          });
+        }
         i += inertClosingTag.length;
       } else {
         i += 1;
@@ -50,6 +60,20 @@ export function parseWikiStructures(text, startIndex, title) {
     } else if (text.substring(i, i + 4) === '<!--') {
       stack.push({ type: 'comment', start: i });
       i += 4;
+    } else if (currentStructure?.type === 'noinclude') {
+      if (text.substring(i, i + NOINCLUDE_CLOSE.length).toLowerCase() === NOINCLUDE_CLOSE) {
+        stack.pop();
+        i += NOINCLUDE_CLOSE.length;
+        structures.push({ type: 'noinclude', start: currentStructure.start, end: i });
+      } else {
+        i += 1;
+      }
+    } else if (transclusion && text.substring(i, i + NOINCLUDE_OPEN.length).toLowerCase() === NOINCLUDE_OPEN) {
+      stack.push({ type: 'noinclude', start: i });
+      i += NOINCLUDE_OPEN.length;
+    } else if (text.startsWith('{{{!}}', i)) {
+      // A table opener uses a literal brace followed by the pipe magic word.
+      i += 1;
     } else if (text.substring(i, i + 3) === '{{{') {
       stack.push({ type: 'parameter', start: i });
       i += 3;
@@ -67,13 +91,12 @@ export function parseWikiStructures(text, startIndex, title) {
       stack.push({ type: 'link', start: i });
       i += 1;
     } else if (text[i] === '}') {
-      // For closing braces, check what's on the stack to determine how many to consume
-      // Priority: }}} for parameter, }} for template, } for single brace
+      // Close nested parameters and templates in stack order when both can close.
       let matched = false;
 
       if (text.substring(i, i + 3) === '}}}') {
         const lastParam = findLastInStack(stack, 'parameter');
-        if (lastParam !== -1) {
+        if (lastParam > findLastInStack(stack, 'template')) {
           const item = stack.splice(lastParam, 1)[0];
           structures.push({ type: 'parameter', start: item.start, end: i + 3 });
           i += 3;
@@ -127,6 +150,21 @@ export function parseWikiStructures(text, startIndex, title) {
   }
 
   return structures.sort((a, b) => a.start - b.start);
+}
+
+export function parseTransclusion(wikitext) {
+  const structures = parseWikiStructures(wikitext, 0, undefined, true);
+  const visibleSections = [];
+  let from = 0;
+  for (const { type, start, end } of structures) {
+    if (type === 'comment' || type === 'noinclude') {
+      // Keep offsets and prevent syntax from forming across an excluded range.
+      visibleSections.push(wikitext.slice(from, start), ' '.repeat(end - start));
+      from = end;
+    }
+  }
+  visibleSections.push(wikitext.slice(from));
+  return { sourceText: visibleSections.join(''), structures };
 }
 
 export function findStructureAtIndex(
